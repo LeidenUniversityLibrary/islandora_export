@@ -133,7 +133,7 @@ function islandora_export_validate_ini_column($formatfile, array $formatconfig, 
           if (isset($formatconfig[$column]['extract']['namespaces'])) {
             $namespaces = explode(';', $formatconfig[$column]['extract']['namespaces']);
             foreach ($namespaces as $namespace) {
-              $parts = explode(' ', $namespace);
+              $parts = explode(' ', trim($namespace));
               if (count($parts) != 2) {
                 return drush_set_error("format_file '$formatfile' section [$column]: extract[namespaces]: wrong format '$namespace', should be 'prefix uri'. Multiple namespaces separated by semicolon ;.");
               }
@@ -142,7 +142,7 @@ function islandora_export_validate_ini_column($formatfile, array $formatconfig, 
                 drupal_set_message("format_file '$formatfile' section [$column]: extract[namespaces]: not a URI in '$namespace'", 'warning');
               }
               if (@$domxpath->registerNamespace($prefix, $uri) === FALSE) {
-                return drush_set_error("format_file '$formatfile' section [$column]: extract[namespaces]: '$prefix=$uri' is not valid");
+                return drush_set_error("format_file '$formatfile' section [$column]: extract[namespaces]: '$prefix=$uri' is not valid ($namespace)");
               }
             }
           }
