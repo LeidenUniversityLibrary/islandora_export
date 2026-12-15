@@ -153,6 +153,86 @@ function islandora_export_process_children($obj, $filter, $formatconfig, $direct
       }
     }
   }
+  if (in_array('islandora:newspaperCModel', $cmodels)) {
+    if ($filter['include_related']['newspaperchild'] === FALSE) {
+      return;
+    }
+    if ($settings['solronly']) {
+      $solrquery = format_string('@field:"@pid"', array(
+         '@field' => variable_get('islandora_solr_member_of_field', 'RELS_EXT_isMemberOf_uri_ms'),
+         '@pid' => "info:fedora/$objid")
+      );
+      $solroptions = array('sort' => "mods_originInfo_dateIssued_dt asc");
+      islandora_export_do_work_for_solr_query($solrquery, $solroptions, FALSE, function($solrobj, $current, $numfound) use (&$doneids, $filter, $formatconfig, $directory, $settings) {
+        if (isset($doneids[$solrobj['PID']])) {
+          return;
+        }
+        if (islandora_export_filter_should_export($solrobj, $filter)) {
+          islandora_export_object_export($solrobj, $formatconfig, $directory);
+        }
+        $doneids[$solrobj['PID']] = 1;
+        islandora_export_process_children($solrobj, $filter, $formatconfig, $directory, $doneids, $settings);
+      });
+    }
+    else {
+      module_load_include('inc', 'islandora_newspaper', 'includes/utilities');
+      if (!($obj instanceof FedoraObject)) {
+        $obj = islandora_object_load($objid);
+      }
+      $issues = islandora_newspaper_get_issues($obj);
+      foreach ($issues as $issuepid => $issue) {
+        if (isset($doneids[$issuepid])) {
+          continue;
+        }
+        $pobj = islandora_object_load($issuepid);
+        if ($pobj) {
+          if (islandora_export_filter_should_export($pobj, $filter)) {
+            islandora_export_object_export($pobj, $formatconfig, $directory);
+          }
+          $doneids[$issuepid] = 1;
+          islandora_export_process_children($pobj, $filter, $formatconfig, $directory, $doneids);
+        }
+      }
+    }
+  }
+  if (in_array('islandora:newspaperIssueCModel', $cmodels)) {
+    if ($filter['include_related']['newspaperchild'] === FALSE) {
+      return;
+    }
+    if ($settings['solronly']) {
+      $solrquery = format_string('@field:"@pid"', array(
+         '@field' => variable_get('islandora_solr_member_of_field', 'RELS_EXT_isMemberOf_uri_ms'),
+         '@pid' => "info:fedora/$objid"));
+      islandora_export_do_work_for_solr_query($solrquery, array(), FALSE, function($solrobj, $current, $numfound) use (&$doneids, $filter, $formatconfig, $directory, $settings) {
+        if (isset($doneids[$solrobj['PID']])) {
+          return;
+        }
+        if (islandora_export_filter_should_export($solrobj, $filter)) {
+          islandora_export_object_export($solrobj, $formatconfig, $directory);
+        }
+        $doneids[$solrobj['PID']] = 1;
+      });
+    }
+    else {
+      module_load_include('inc', 'islandora_paged_content', 'includes/utilities');
+      if (!($obj instanceof FedoraObject)) {
+        $obj = islandora_object_load($objid);
+      }
+      $pages = islandora_paged_content_get_pages($obj);
+      foreach ($pages as $pagepid => $pageinfo) {
+        if (isset($doneids[$pagepid])) {
+          continue;
+        }
+        $pageobj = islandora_object_load($pagepid);
+        if ($pageobj) {
+          if (islandora_export_filter_should_export($pageobj, $filter)) {
+            islandora_export_object_export($pageobj, $formatconfig, $directory);
+          }
+          $doneids[$pagepid] = 1;
+        }
+      }
+    }
+  }
 }
 
 function islandora_export_filter_should_export($obj, $filter) {
@@ -672,7 +752,13 @@ function islandora_export_get_fedora_path($pid, $dsid = NULL, $version = NULL) {
   if ($dsid) {
     if ($version === NULL) {
       $datastream = islandora_datastream_load($dsid, $pid);
+      if (!$datastream) {
+        return '';
+      }
       $version = count($datastream) - 1;
+      if ($version < 0) {
+        return '';
+      }
     }
     $file = "info:fedora/$pid/$dsid/$dsid.$version";
     $dir = 'datastreamStore';

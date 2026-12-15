@@ -48,7 +48,7 @@ function islandora_export_drush_command() {
       'cmodel' => 'Optionally, filters the objects found by collection/batchset/ids_file/solr_query/date_ranges; only export objects with the given content model(s). If the content models start with - the objects with these content models will not be exported.',
       'skip_ids_file' => 'Optionally, the absolute filepath to a file containing a list of Islandora identifiers that will be skipped, so do not export these items. You can use an existing export file if the first column contains the item id.',
       'skip_ids_files' => 'Optionally, same as skip_ids_file, but can handle multiple files by using brace expansion. Usage: --skip_ids_file=\'/dir/subdir{3,5,12}/ids_file.csv\'.',
-      'include_related' => 'Optionally, which related items will be exported also. By default, all directly related items will be exported when exporting a collection, but no related items will be exported otherwise. Allowed values are: all, no, collectionchild, bookpage, compoundchild.',
+      'include_related' => 'Optionally, which related items will be exported also. By default, all directly related items will be exported when exporting a collection, but no related items will be exported otherwise. Allowed values are: all, no, collectionchild, bookpage, compoundchild, newspaperchild.',
     ),
     'aliases' => array('export'),
     'examples' => array(
@@ -232,9 +232,9 @@ function drush_islandora_export_validate() {
   // Check include_related option.
   if (isset($includerelated)) {
     $includerelatedarray = explode(',', $includerelated);
-    $notallowed = array_diff($includerelatedarray, array('all', 'no', 'none', 'collectionchild', 'bookpage', 'compoundchild'));
+    $notallowed = array_diff($includerelatedarray, array('all', 'no', 'none', 'collectionchild', 'bookpage', 'compoundchild', 'newspaperchild'));
     if (count($notallowed) > 0) {
-      return drush_set_error("include_related contains '$notallowed[0]' which is not allowed, use all, no/none, collectionchild, bookpage, compoundchild.");
+      return drush_set_error("include_related contains '$notallowed[0]' which is not allowed, use all, no/none, collectionchild, bookpage, compoundchild, newspaperchild.");
     }
   }
 
@@ -280,7 +280,7 @@ function drush_islandora_export() {
       }
     }
   }
-  $filter['include_related'] = array('collectionchild' => isset($collections), 'bookpage' => FALSE, 'compoundchild' => FALSE);
+  $filter['include_related'] = array('collectionchild' => isset($collections), 'bookpage' => FALSE, 'compoundchild' => FALSE, 'newspaperchild' => FALSE);
   if (isset($includerelated)) {
     $includerelatedarray = explode(',', $includerelated);
     if (in_array('all', $includerelatedarray)) {
